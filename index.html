@@ -104,37 +104,41 @@
       return bg;
     }
 
-    // 离屏采样生成大写 "MERRY CHRISTMAS" 粒子点阵
+    // 圣诞树同款高密度微光粒子点阵："MERRY CHRISTMAS"
     function buildGreetingParticles(text) {
       const off = document.createElement("canvas");
-      off.width = 760;
-      off.height = 96;
+      off.width = 780;
+      off.height = 84;
       const g = off.getContext("2d");
       g.clearRect(0, 0, off.width, off.height);
       g.fillStyle = "#ffffff";
-      g.font = '700 50px "Trebuchet MS", "Arial Narrow", sans-serif';
+      g.font = '700 44px "Trebuchet MS", "Arial Narrow", sans-serif';
       g.textAlign = "center";
       g.textBaseline = "middle";
-      if (typeof g.letterSpacing !== "undefined") g.letterSpacing = "4px";
+      if (typeof g.letterSpacing !== "undefined") g.letterSpacing = "3px";
       g.fillText(text, off.width * 0.5, off.height * 0.52);
 
       const img = g.getImageData(0, 0, off.width, off.height).data;
       const pts = [];
-      const step = 4;
+      const step = 2; // 高密度采样，还原细腻松针光点质感
       for (let y = 0; y < off.height; y += step) {
         for (let x = 0; x < off.width; x += step) {
           const alpha = img[(y * off.width + x) * 4 + 3];
-          if (alpha > 110) {
-            const nx = (x - off.width * 0.5) * 0.84;
-            const ny = (y - off.height * 0.52) * 0.84;
-            const pick = (x * 3 + y * 5) % 17;
-            const sprite = pick === 0 ? S_GOLD : pick < 4 ? S_ICE : S_WHITE;
+          if (alpha > 115) {
+            const jx = (Math.random() - 0.5) * 1.1;
+            const jy = (Math.random() - 0.5) * 1.1;
+            const nx = (x + jx - off.width * 0.5) * 0.72;
+            const ny = (y + jy - off.height * 0.52) * 0.72;
+            const r = Math.random();
+            // 跟圣诞树一致的冰蓝/电青/深蓝主色，极少量银白高光
+            const sprite = r < 0.48 ? S_ICE : r < 0.78 ? S_CYAN : r < 0.95 ? S_BLUE : S_WHITE;
             pts.push({
               x: nx,
               y: ny,
               sprite,
-              size: pick === 0 ? 6.8 : 5.4,
-              phase: (x * 0.08 + y * 0.14) % (Math.PI * 2)
+              size: r > 0.94 ? 5.2 : 3.8 + Math.random() * 1.1,
+              phase: Math.random() * Math.PI * 2,
+              reveal: clamp01(x / off.width) // 从左到右渐亮顺序
             });
           }
         }
@@ -144,32 +148,39 @@
 
     const greetingParticles = buildGreetingParticles("MERRY CHRISTMAS");
 
-    // 粒子爱心点云（双层轮廓 + 中心微粒）
+    // 圣诞树同款高密度星尘粒子爱心（边缘聚光 + 内部星尘填充）
     const heartParticles = (() => {
       const pts = [];
-      for (let i = 0; i < 112; i++) {
-        const u = (i / 112) * Math.PI * 2;
-        const hx = 16 * Math.pow(Math.sin(u), 3);
-        const hy = 13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u);
+      // 1. 细腻高密度外轮廓层（双层错落，像树的边缘霜光）
+      for (let i = 0; i < 260; i++) {
+        const u = (i / 260) * Math.PI * 2 + (Math.random() - 0.5) * 0.03;
+        const spread = 0.94 + Math.random() * 0.11;
+        const hx = 16 * Math.pow(Math.sin(u), 3) * spread;
+        const hy = (13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u)) * spread;
+        const r = Math.random();
+        const sprite = r < 0.55 ? S_ICE : r < 0.85 ? S_CYAN : S_WHITE;
         pts.push({
           x: hx * 1.55,
           y: -hy * 1.55,
-          sprite: i % 7 === 0 ? S_WHITE : S_RED,
-          size: i % 7 === 0 ? 11 : 9.5,
-          phase: i * 0.25
+          sprite,
+          size: r > 0.85 ? 5.6 : 4.2,
+          phase: Math.random() * Math.PI * 2
         });
       }
-      for (let i = 0; i < 36; i++) {
-        const u = (i / 36) * Math.PI * 2;
-        const r = 0.42 + (i % 3) * 0.18;
-        const hx = 16 * Math.pow(Math.sin(u), 3) * r;
-        const hy = (13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u)) * r;
+      // 2. 内部星尘填充层（模拟树体松针的深蓝与电青层次）
+      for (let i = 0; i < 240; i++) {
+        const u = Math.random() * Math.PI * 2;
+        const rad = Math.pow(Math.random(), 0.52) * 0.92;
+        const hx = 16 * Math.pow(Math.sin(u), 3) * rad;
+        const hy = (13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u)) * rad;
+        const r = Math.random();
+        const sprite = r < 0.62 ? S_BLUE : r < 0.90 ? S_CYAN : S_ICE;
         pts.push({
           x: hx * 1.55,
           y: -hy * 1.55,
-          sprite: i % 4 === 0 ? S_GOLD : S_RED,
-          size: 6.8,
-          phase: i * 0.5
+          sprite,
+          size: 3.6 + Math.random() * 1.2,
+          phase: Math.random() * Math.PI * 2
         });
       }
       return pts;
@@ -396,37 +407,47 @@
       return { sx: pos.sx, sy: pos.sy, climbing: raw < 1, settle: raw >= 1 ? clamp01((time - CLIMB_DURATION) / 0.75) : 0, hNorm: ease };
     }
 
+    // 上左粒子爱心 + 上右粒子 MERRY CHRISTMAS（同款圣诞树细腻粒子质感）
     function drawTopHeartAndParticleGreeting(pose, time) {
       if (pose.climbing) return;
       const settleTime = Math.max(0, time - CLIMB_DURATION);
-      const heartAlpha = clamp01((settleTime - 0.3) / 0.8);
+      const heartAlpha = clamp01((settleTime - 0.28) / 0.85);
       if (heartAlpha <= 0.01) return;
 
-      const beat = 0.94 + 0.09 * Math.sin(time * 4.4);
-      const heartScale = isPortrait ? 0.92 : 1.0;
-      const heartY = Math.max(122, pose.sy - (isPortrait ? 78 : 74));
+      const beat = 0.95 + 0.07 * Math.sin(time * 4.2);
+
+      // 横屏与竖屏各自适配“上左爱心 + 上右文字”的对称重心
+      const topY = isPortrait ? baseH * 0.13 : baseH * 0.14;
+      const heartX = isPortrait ? baseW * 0.22 : baseW * 0.27;
+      const heartScale = isPortrait ? 0.95 : 1.15;
+
+      const textX = isPortrait ? baseW * 0.62 : baseW * 0.59;
+      const textScale = isPortrait ? 0.72 : 1.02;
 
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
 
+      // 左侧：圣诞树同款冰蓝/电青星尘爱心
       for (const p of heartParticles) {
-        const px = pose.sx + p.x * beat * heartScale;
-        const py = heartY + p.y * beat * heartScale;
-        const tw = 0.74 + 0.26 * Math.sin(time * 3.8 + p.phase);
-        drawScaledSprite(p.sprite, px, py, p.size * beat * heartScale, heartAlpha * tw);
+        const px = heartX + p.x * beat * heartScale;
+        const py = topY + p.y * beat * heartScale;
+        const tw = 0.70 + 0.30 * Math.sin(time * 3.4 + p.phase);
+        drawScaledSprite(p.sprite, px, py, p.size * beat * heartScale, heartAlpha * tw * 0.92);
       }
 
-      const textAlpha = clamp01((settleTime - 1.0) / 0.9);
-      if (textAlpha > 0.01) {
-        const textScale = isPortrait ? 0.86 : 1.04;
-        const textY = Math.max(46, heartY - (isPortrait ? 64 : 62));
+      // 右侧：圣诞树同款冰蓝/电青粒子 MERRY CHRISTMAS（从左往右如星光扫过般亮起）
+      const textSweep = clamp01((settleTime - 0.85) / 1.15) * 1.25;
+      if (textSweep > 0.01) {
         for (const p of greetingParticles) {
-          const px = pose.sx + p.x * textScale;
-          const py = textY + p.y * textScale;
-          const tw = 0.70 + 0.30 * Math.sin(time * 3.2 + p.phase);
-          drawScaledSprite(p.sprite, px, py, p.size * textScale, textAlpha * tw);
+          const lit = clamp01((textSweep - p.reveal) / 0.24);
+          if (lit <= 0.01) continue;
+          const px = textX + p.x * textScale;
+          const py = topY + p.y * textScale;
+          const tw = 0.70 + 0.30 * Math.sin(time * 3.1 + p.phase);
+          drawScaledSprite(p.sprite, px, py, p.size * textScale, lit * tw * 0.92);
         }
       }
+
       ctx.restore();
     }
 
@@ -485,8 +506,8 @@
       drawSkyAndMeteors(time, dt);
 
       const cx = baseW * 0.5;
-      const baseY = baseH * (isPortrait ? 0.80 : 0.82);
-      const treeH = isPortrait ? 430 : 410;
+      const baseY = baseH * (isPortrait ? 0.81 : 0.83);
+      const treeH = isPortrait ? 435 : 405;
       const maxR = isPortrait ? 235 : 225;
       const pose = getStarPose(time, cx, baseY, treeH, maxR);
       const sweepFront = pose.hNorm;
