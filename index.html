@@ -57,10 +57,10 @@
 
     const S_BLUE = makeGlowSprite(9, "72,166,255", "18,92,235", 0.78);
     const S_ICE = makeGlowSprite(8, "178,236,255", "38,162,255", 0.74);
-    const S_WHITE = makeGlowSprite(14, "255,255,255", "145,216,255", 0.52);
+    const S_WHITE = makeGlowSprite(14, "255,255,255", "145,216,255", 0.56);
     const S_CYAN = makeGlowSprite(10, "140,248,255", "22,190,242", 0.76);
     const S_GOLD = makeGlowSprite(11, "255,238,175", "245,152,28", 0.94);
-    const S_RED = makeGlowSprite(11, "255,195,206", "235,44,78", 0.92);
+    const S_RED = makeGlowSprite(11, "255,195,206", "235,44,78", 0.94);
     const S_SNOW = makeGlowSprite(5, "240,248,255", "150,205,255", 0.72);
 
     const STAR_TURNS = 3.5;
@@ -80,7 +80,7 @@
       bg.width = w;
       bg.height = h;
       const g = bg.getContext("2d");
-      const horizonY = Math.floor(h * (portrait ? 0.78 : 0.75));
+      const horizonY = Math.floor(h * (portrait ? 0.80 : 0.78));
       g.fillStyle = "#000000";
       g.fillRect(0, 0, w, h);
 
@@ -104,17 +104,18 @@
       return bg;
     }
 
-    // 离屏采样生成 "merry christmas" 粒子点阵
+    // 离屏采样生成大写 "MERRY CHRISTMAS" 粒子点阵
     function buildGreetingParticles(text) {
       const off = document.createElement("canvas");
-      off.width = 620;
+      off.width = 760;
       off.height = 96;
       const g = off.getContext("2d");
       g.clearRect(0, 0, off.width, off.height);
       g.fillStyle = "#ffffff";
-      g.font = '700 54px "Georgia", "Times New Roman", serif';
+      g.font = '700 50px "Trebuchet MS", "Arial Narrow", sans-serif';
       g.textAlign = "center";
       g.textBaseline = "middle";
+      if (typeof g.letterSpacing !== "undefined") g.letterSpacing = "4px";
       g.fillText(text, off.width * 0.5, off.height * 0.52);
 
       const img = g.getImageData(0, 0, off.width, off.height).data;
@@ -123,17 +124,17 @@
       for (let y = 0; y < off.height; y += step) {
         for (let x = 0; x < off.width; x += step) {
           const alpha = img[(y * off.width + x) * 4 + 3];
-          if (alpha > 120) {
-            const nx = (x - off.width * 0.5) * 0.82;
-            const ny = (y - off.height * 0.52) * 0.82;
-            const pick = (x + y) % 19;
+          if (alpha > 110) {
+            const nx = (x - off.width * 0.5) * 0.84;
+            const ny = (y - off.height * 0.52) * 0.84;
+            const pick = (x * 3 + y * 5) % 17;
             const sprite = pick === 0 ? S_GOLD : pick < 4 ? S_ICE : S_WHITE;
             pts.push({
               x: nx,
               y: ny,
               sprite,
-              size: pick === 0 ? 6.2 : 4.8,
-              phase: (x * 0.07 + y * 0.13) % (Math.PI * 2)
+              size: pick === 0 ? 6.8 : 5.4,
+              phase: (x * 0.08 + y * 0.14) % (Math.PI * 2)
             });
           }
         }
@@ -141,34 +142,34 @@
       return pts;
     }
 
-    const greetingParticles = buildGreetingParticles("merry christmas");
+    const greetingParticles = buildGreetingParticles("MERRY CHRISTMAS");
 
-    // 粒子爱心点云（轮廓 + 内芯微粒）
+    // 粒子爱心点云（双层轮廓 + 中心微粒）
     const heartParticles = (() => {
       const pts = [];
-      for (let i = 0; i < 96; i++) {
-        const u = (i / 96) * Math.PI * 2;
+      for (let i = 0; i < 112; i++) {
+        const u = (i / 112) * Math.PI * 2;
         const hx = 16 * Math.pow(Math.sin(u), 3);
         const hy = 13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u);
         pts.push({
-          x: hx * 1.65,
-          y: -hy * 1.65,
-          sprite: i % 8 === 0 ? S_WHITE : S_RED,
-          size: i % 8 === 0 ? 10.5 : 8.8,
-          phase: i * 0.28
+          x: hx * 1.55,
+          y: -hy * 1.55,
+          sprite: i % 7 === 0 ? S_WHITE : S_RED,
+          size: i % 7 === 0 ? 11 : 9.5,
+          phase: i * 0.25
         });
       }
-      for (let i = 0; i < 28; i++) {
-        const u = (i / 28) * Math.PI * 2;
-        const r = 0.45 + (i % 3) * 0.16;
+      for (let i = 0; i < 36; i++) {
+        const u = (i / 36) * Math.PI * 2;
+        const r = 0.42 + (i % 3) * 0.18;
         const hx = 16 * Math.pow(Math.sin(u), 3) * r;
         const hy = (13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u)) * r;
         pts.push({
-          x: hx * 1.65,
-          y: -hy * 1.65,
+          x: hx * 1.55,
+          y: -hy * 1.55,
           sprite: i % 4 === 0 ? S_GOLD : S_RED,
-          size: 6.4,
-          phase: i * 0.55
+          size: 6.8,
+          phase: i * 0.5
         });
       }
       return pts;
@@ -223,7 +224,7 @@
     }
 
     function drawSkyAndMeteors(time, dt) {
-      const limitY = baseH * (isPortrait ? 0.74 : 0.70);
+      const limitY = baseH * (isPortrait ? 0.76 : 0.72);
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       for (const s of skyStars) {
@@ -398,30 +399,31 @@
     function drawTopHeartAndParticleGreeting(pose, time) {
       if (pose.climbing) return;
       const settleTime = Math.max(0, time - CLIMB_DURATION);
-      const heartAlpha = clamp01((settleTime - 0.35) / 0.85);
+      const heartAlpha = clamp01((settleTime - 0.3) / 0.8);
       if (heartAlpha <= 0.01) return;
 
       const beat = 0.94 + 0.09 * Math.sin(time * 4.4);
-      const heartY = pose.sy - (isPortrait ? 86 : 78);
+      const heartScale = isPortrait ? 0.92 : 1.0;
+      const heartY = Math.max(122, pose.sy - (isPortrait ? 78 : 74));
 
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
 
       for (const p of heartParticles) {
-        const px = pose.sx + p.x * beat;
-        const py = heartY + p.y * beat;
-        const tw = 0.72 + 0.28 * Math.sin(time * 3.8 + p.phase);
-        drawScaledSprite(p.sprite, px, py, p.size * beat, heartAlpha * tw);
+        const px = pose.sx + p.x * beat * heartScale;
+        const py = heartY + p.y * beat * heartScale;
+        const tw = 0.74 + 0.26 * Math.sin(time * 3.8 + p.phase);
+        drawScaledSprite(p.sprite, px, py, p.size * beat * heartScale, heartAlpha * tw);
       }
 
-      const textAlpha = clamp01((settleTime - 1.1) / 0.95);
+      const textAlpha = clamp01((settleTime - 1.0) / 0.9);
       if (textAlpha > 0.01) {
-        const textScale = isPortrait ? 0.92 : 1.05;
-        const textY = heartY - (isPortrait ? 58 : 54);
+        const textScale = isPortrait ? 0.86 : 1.04;
+        const textY = Math.max(46, heartY - (isPortrait ? 64 : 62));
         for (const p of greetingParticles) {
           const px = pose.sx + p.x * textScale;
           const py = textY + p.y * textScale;
-          const tw = 0.68 + 0.32 * Math.sin(time * 3.2 + p.phase);
+          const tw = 0.70 + 0.30 * Math.sin(time * 3.2 + p.phase);
           drawScaledSprite(p.sprite, px, py, p.size * textScale, textAlpha * tw);
         }
       }
@@ -483,8 +485,8 @@
       drawSkyAndMeteors(time, dt);
 
       const cx = baseW * 0.5;
-      const baseY = baseH * (isPortrait ? 0.78 : 0.80);
-      const treeH = isPortrait ? 470 : 445;
+      const baseY = baseH * (isPortrait ? 0.80 : 0.82);
+      const treeH = isPortrait ? 430 : 410;
       const maxR = isPortrait ? 235 : 225;
       const pose = getStarPose(time, cx, baseY, treeH, maxR);
       const sweepFront = pose.hNorm;
