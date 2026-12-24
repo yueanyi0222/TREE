@@ -27,37 +27,27 @@
       pointer-events: none;
       opacity: 0;
       z-index: 12;
-      background: radial-gradient(circle at 50% 45%, rgba(240, 252, 255, 0.92) 0%, rgba(82, 182, 255, 0.36) 32%, rgba(0, 0, 0, 0) 70%);
+      background: radial-gradient(circle at var(--wx, 50%) var(--wy, 22%), rgba(240, 252, 255, 0.94) 0%, rgba(82, 182, 255, 0.38) 32%, rgba(0, 0, 0, 0) 70%);
       transition: opacity 0.42s ease;
     }
     .warp-flash.active { opacity: 1; }
 
-    .surprise-btn {
+    .star-hint {
       position: fixed;
-      right: max(18px, env(safe-area-inset-right));
+      left: 50%;
       bottom: max(22px, env(safe-area-inset-bottom));
-      z-index: 15;
-      display: none;
-      align-items: center;
-      gap: 6px;
-      padding: 10px 18px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 226, 148, 0.78);
-      background: linear-gradient(135deg, rgba(255, 208, 102, 0.28), rgba(64, 178, 255, 0.28));
-      color: #fff8e4;
-      font-size: 14px;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      cursor: pointer;
-      box-shadow: 0 0 24px rgba(255, 204, 96, 0.36);
-      backdrop-filter: blur(6px);
-      animation: surprisePulse 2.1s ease-in-out infinite;
+      transform: translateX(-50%);
+      color: rgba(220, 244, 255, 0.85);
+      font-size: 13px;
+      letter-spacing: 0.16em;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+      text-shadow: 0 0 14px rgba(86, 186, 255, 0.6);
+      z-index: 10;
+      white-space: nowrap;
     }
-    .surprise-btn.visible { display: inline-flex; }
-    @keyframes surprisePulse {
-      0%, 100% { transform: translateY(0); box-shadow: 0 0 18px rgba(255, 204, 96, 0.3); }
-      50% { transform: translateY(-2px); box-shadow: 0 0 32px rgba(135, 224, 255, 0.56); }
-    }
+    .star-hint.visible { opacity: 1; }
 
     .photo-bar {
       position: fixed;
@@ -160,13 +150,12 @@
 <body>
   <canvas id="scene"></canvas>
   <div id="warpFlash" class="warp-flash"></div>
+  <div id="starHint" class="star-hint">✦ 点击闪烁的星星 · 进入惊喜</div>
 
   <div id="photoBar" class="photo-bar">
     <button id="backTreeBtn" class="photo-chip" type="button">← 返回圣诞树</button>
     <div id="photoStatus" class="photo-status"></div>
   </div>
-
-  <button id="surpriseBtn" class="surprise-btn" type="button">✦ 惊喜 · 10张照片树</button>
 
   <div id="photoModal" class="photo-modal" aria-hidden="true">
     <div class="photo-frame">
@@ -180,7 +169,7 @@
     const canvas = document.getElementById("scene");
     const ctx = canvas.getContext("2d");
     const warpFlash = document.getElementById("warpFlash");
-    const surpriseBtn = document.getElementById("surpriseBtn");
+    const starHint = document.getElementById("starHint");
     const photoBar = document.getElementById("photoBar");
     const backTreeBtn = document.getElementById("backTreeBtn");
     const photoStatus = document.getElementById("photoStatus");
@@ -318,6 +307,7 @@
     let inPhotoTree = false;
     let photoRevealStart = 0;
     let transitioning = false;
+    let lastStarScreen = { x: 0, y: 0, settled: false };
 
     function updatePhotoStatus() {
       if (!inPhotoTree) {
@@ -352,11 +342,17 @@
       if (e.target === photoModal) closePhotoModal();
     });
 
-    function enterPhotoTree() {
-      if (transitioning) return;
+    function enterPhotoTree(clientX, clientY) {
+      if (transitioning || inPhotoTree) return;
       transitioning = true;
-      surpriseBtn.classList.remove("visible");
+      const rect = canvas.getBoundingClientRect();
+      const wx = clientX != null ? ((clientX - rect.left) / rect.width) * 100 : 50;
+      const wy = clientY != null ? ((clientY - rect.top) / rect.height) * 100 : 22;
+      warpFlash.style.setProperty("--wx", `${wx.toFixed(1)}%`);
+      warpFlash.style.setProperty("--wy", `${wy.toFixed(1)}%`);
       warpFlash.classList.add("active");
+      starHint.classList.remove("visible");
+
       setTimeout(() => {
         inPhotoTree = true;
         photoRevealStart = performance.now();
@@ -368,7 +364,7 @@
     }
 
     function backToMainTree() {
-      if (transitioning) return;
+      if (transitioning || !inPhotoTree) return;
       transitioning = true;
       photoBar.classList.remove("visible");
       photoStatus.classList.remove("visible");
@@ -381,13 +377,14 @@
       }, 280);
     }
 
-    surpriseBtn.addEventListener("click", enterPhotoTree);
     backTreeBtn.addEventListener("click", backToMainTree);
 
     window.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         if (photoModal.classList.contains("open")) closePhotoModal();
         else if (inPhotoTree) backToMainTree();
+      } else if (e.key === "Enter" && !inPhotoTree && lastStarScreen.settled) {
+        enterPhotoTree();
       }
     });
 
@@ -815,14 +812,14 @@
     }
 
     function drawHexStar(pose, time) {
-      const pulse = 0.88 + 0.18 * Math.sin(time * 4.2);
+      const pulse = 0.85 + 0.24 * Math.sin(time * 5.2);
       const s = pose.climbing ? 0.55 : clamp01(pose.settle);
-      const rayLen = (pose.climbing ? 28 : 66 + 16 * pulse) * (0.55 + 0.45 * s);
+      const rayLen = (pose.climbing ? 28 : 68 + 18 * pulse) * (0.55 + 0.45 * s);
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
 
-      drawScaledSprite(S_ICE, pose.sx, pose.sy, pose.climbing ? 44 : 112 * pulse, pose.climbing ? 0.55 : 0.78);
-      drawScaledSprite(S_WHITE, pose.sx, pose.sy, pose.climbing ? 36 : 86 * pulse, pose.climbing ? 0.72 : 0.96);
+      drawScaledSprite(S_ICE, pose.sx, pose.sy, pose.climbing ? 44 : 118 * pulse, pose.climbing ? 0.55 : 0.84);
+      drawScaledSprite(S_WHITE, pose.sx, pose.sy, pose.climbing ? 36 : 90 * pulse, pose.climbing ? 0.72 : 0.98);
 
       for (let i = 0; i < 3; i++) {
         ctx.save();
@@ -830,22 +827,38 @@
         ctx.rotate(time * 0.06 + (i * Math.PI) / 3);
         const g = ctx.createLinearGradient(-rayLen, 0, rayLen, 0);
         g.addColorStop(0, "rgba(135,216,255,0)");
-        g.addColorStop(0.25, `rgba(175,235,255,${pose.climbing ? 0.35 : 0.58 * s})`);
+        g.addColorStop(0.25, `rgba(175,235,255,${pose.climbing ? 0.35 : 0.62 * s})`);
         g.addColorStop(0.5, `rgba(250,253,255,${pose.climbing ? 0.75 : 1.0 * s})`);
-        g.addColorStop(0.75, `rgba(175,235,255,${pose.climbing ? 0.35 : 0.58 * s})`);
+        g.addColorStop(0.75, `rgba(175,235,255,${pose.climbing ? 0.35 : 0.62 * s})`);
         g.addColorStop(1, "rgba(135,216,255,0)");
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.ellipse(0, 0, rayLen, pose.climbing ? 1.8 : 2.4, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, rayLen, pose.climbing ? 1.8 : 2.5, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
 
+      if (!pose.climbing && s > 0.35 && !inPhotoTree) {
+        const ringR = 16 + ((time * 22) % 30);
+        const ringAlpha = (1 - (ringR - 16) / 30) * 0.58 * s;
+        ctx.strokeStyle = `rgba(180, 236, 255, ${ringAlpha})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(pose.sx, pose.sy, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       ctx.fillStyle = `rgba(255, 255, 255, ${pose.climbing ? 0.85 : 1.0})`;
       ctx.beginPath();
-      ctx.arc(pose.sx, pose.sy, (pose.climbing ? 3.6 : 5.4) * pulse, 0, Math.PI * 2);
+      ctx.arc(pose.sx, pose.sy, (pose.climbing ? 3.6 : 5.6) * pulse, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+
+      lastStarScreen = {
+        x: (viewOffsetX + pose.sx * viewScale) / dpr,
+        y: (viewOffsetY + pose.sy * viewScale) / dpr,
+        settled: !pose.climbing && s > 0.35
+      };
     }
 
     let lastNow = performance.now();
@@ -853,6 +866,7 @@
 
     canvas.addEventListener("pointerdown", (e) => {
       if (transitioning || photoModal.classList.contains("open")) return;
+
       if (inPhotoTree) {
         let hit = null;
         let bestZ = -Infinity;
@@ -865,7 +879,14 @@
           }
         }
         if (hit) { openPhotoModal(hit); return; }
+      } else if (lastStarScreen.settled) {
+        const dist = Math.hypot(e.clientX - lastStarScreen.x, e.clientY - lastStarScreen.y);
+        if (dist < 105) {
+          enterPhotoTree(e.clientX, e.clientY);
+          return;
+        }
       }
+
       startNow = performance.now();
     });
 
@@ -964,8 +985,7 @@
       drawHexStar(pose, time);
       drawTopHeartAndParticleGreeting(pose, time);
 
-      const canShowSurprise = !inPhotoTree && !transitioning && !pose.climbing && pose.settle > 0.35;
-      surpriseBtn.classList.toggle("visible", canShowSurprise);
+      starHint.classList.toggle("visible", !inPhotoTree && !transitioning && lastStarScreen.settled);
 
       requestAnimationFrame(render);
     }
